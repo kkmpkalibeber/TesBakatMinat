@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, HelpCircle, CheckSquare, Sparkles, AlertCircle } from 'lucide-react';
-import { Question, Student, DimensionType } from '../types';
+import { Question, Student } from '../types';
 import { calculateMajorAffinity } from '../utils/analyzeScore';
+import { calculateBakatAffinity } from '../utils/analyzeScoreBakat';
 
 interface CBTLayoutProps {
   student: Student;
@@ -19,6 +20,8 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
   const currentQuestion = questions[currentIdx] || questions[0];
   const questionNumber = currentIdx + 1;
   const totalQuestions = questions.length;
+
+  const isBakat = student.testType === 'bakat';
 
   const handleSelectOption = (option: 'A' | 'B' | 'C' | 'D') => {
     if (!currentQuestion) return;
@@ -61,52 +64,77 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
 
   // Calculate live affinities based on currently answered questions for the mini prediction display
   const getLiveAffinities = () => {
-    const tempScores: Record<DimensionType, number> = {
-      Realistic: 0,
-      Investigative: 0,
-      Artistic: 0,
-      Social: 0,
-      Enterprising: 0,
-      Conventional: 0,
-    };
+    if (isBakat) {
+      const tempScores: Record<string, number> = {
+        Spasial: 0,
+        Linguistik: 0,
+        Logis: 0,
+        Kinestetik: 0,
+        Musik: 0,
+        Interpersonal: 0,
+        Intrapersonal: 0,
+        Naturalistik: 0,
+      };
 
-    questions.forEach((q) => {
-      const selected = answers[q.id];
-      if (selected) {
-        const p = q.points[selected] || 1;
-        tempScores[q.dimension] = (tempScores[q.dimension] || 0) + p;
-      }
-    });
+      questions.forEach((q) => {
+        const selected = answers[q.id];
+        if (selected) {
+          const p = q.points[selected] || 1;
+          tempScores[q.dimension] = (tempScores[q.dimension] || 0) + p;
+        }
+      });
 
-    return calculateMajorAffinity(tempScores);
+      return calculateBakatAffinity(tempScores);
+    } else {
+      const tempScores: Record<string, number> = {
+        Realistic: 0,
+        Investigative: 0,
+        Artistic: 0,
+        Social: 0,
+        Enterprising: 0,
+        Conventional: 0,
+      };
+
+      questions.forEach((q) => {
+        const selected = answers[q.id];
+        if (selected) {
+          const p = q.points[selected] || 1;
+          tempScores[q.dimension] = (tempScores[q.dimension] || 0) + p;
+        }
+      });
+
+      return calculateMajorAffinity(tempScores as any);
+    }
   };
 
   const liveAffinity = getLiveAffinities();
 
   // Helper to color dimensions
-  const getDimensionColor = (dim: DimensionType) => {
+  const getDimensionColor = (dim: string) => {
     switch (dim) {
-      case 'Realistic': return 'bg-rose-50 text-rose-800 border-rose-200';
-      case 'Investigative': return 'bg-cyan-50 text-cyan-850 border-cyan-200';
-      case 'Artistic': return 'bg-amber-50 text-amber-805 border-amber-200';
-      case 'Social': return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      case 'Realistic': case 'Spasial': return 'bg-rose-50 text-rose-800 border-rose-200';
+      case 'Investigative': case 'Logis': return 'bg-cyan-50 text-cyan-850 border-cyan-200';
+      case 'Artistic': case 'Kinestetik': return 'bg-amber-50 text-amber-805 border-amber-200';
+      case 'Social': case 'Interpersonal': return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'Enterprising': return 'bg-indigo-50 text-indigo-800 border-indigo-200';
-      case 'Conventional': return 'bg-violet-50 text-violet-800 border-violet-200';
+      case 'Conventional': case 'Musik': return 'bg-violet-50 text-violet-800 border-violet-200';
+      case 'Linguistik': return 'bg-blue-50 text-blue-800 border-blue-200';
+      case 'Naturalistik': return 'bg-lime-50 text-lime-800 border-lime-200';
+      case 'Intrapersonal': return 'bg-slate-50 text-slate-800 border-slate-200';
       default: return 'bg-slate-50 text-slate-700 border-slate-200';
     }
   };
 
-  // Group questions by dimension for the sidebar grid
-  const dimensionsMap: Record<DimensionType, Question[]> = {
-    'Realistic': questions.filter(q => q.dimension === 'Realistic'),
-    'Investigative': questions.filter(q => q.dimension === 'Investigative'),
-    'Artistic': questions.filter(q => q.dimension === 'Artistic'),
-    'Social': questions.filter(q => q.dimension === 'Social'),
-    'Enterprising': questions.filter(q => q.dimension === 'Enterprising'),
-    'Conventional': questions.filter(q => q.dimension === 'Conventional')
-  };
+  // List of dimensions
+  const dimensionList = isBakat
+    ? ['Spasial', 'Linguistik', 'Logis', 'Kinestetik', 'Musik', 'Interpersonal', 'Intrapersonal', 'Naturalistik']
+    : ['Realistic', 'Investigative', 'Artistic', 'Social', 'Enterprising', 'Conventional'];
 
-  const dimensionList: DimensionType[] = ['Realistic', 'Investigative', 'Artistic', 'Social', 'Enterprising', 'Conventional'];
+  // Group questions by dimension for the sidebar grid
+  const dimensionsMap: Record<string, Question[]> = {};
+  dimensionList.forEach(dim => {
+    dimensionsMap[dim] = questions.filter(q => q.dimension === dim);
+  });
 
   return (
     <div id="cbt-layout-container" className="min-h-screen bg-slate-100 flex flex-col font-sans">
@@ -119,7 +147,7 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
           </div>
           <div>
             <h1 className="text-sm font-bold tracking-tight leading-tight uppercase font-display">
-              TES BAKAT MINAT COGNITIVE
+              TES {isBakat ? 'BAKAT (MULTIPLE INTELLIGENCES)' : 'MINAT (RIASEC)'} COGNITIVE
             </h1>
             <p className="text-[10px] opacity-80 uppercase tracking-widest font-mono font-bold">
               SMA TAKHASSUS AL QUR'AN KALIBEBER
@@ -156,7 +184,7 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
                 SOAL NO. {questionNumber}
               </span>
               <span className="text-xs text-slate-500 font-bold uppercase tracking-tight hidden sm:inline">
-                Dimensi: {currentQuestion.dimension}
+                Dimensi / Kecerdasan: <strong className="text-slate-800">{currentQuestion ? currentQuestion.dimension : ''}</strong>
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -169,40 +197,42 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
           <div className="p-6 md:p-8 flex-1 overflow-y-auto space-y-6">
             <div className="prose prose-slate max-w-none">
               <p className="text-base sm:text-lg leading-relaxed text-slate-800 font-medium">
-                {currentQuestion.text}
+                {currentQuestion ? currentQuestion.text : 'Kuesioner Selesai.'}
               </p>
             </div>
 
             {/* Answer style list labels */}
-            <div className="space-y-3.5 mt-8">
-              {(['A', 'B', 'C', 'D'] as const).map((opt) => {
-                const isSelected = answers[currentQuestion.id] === opt;
-                return (
-                  <label
-                    key={opt}
-                    onClick={() => handleSelectOption(opt)}
-                    className={`group flex items-center p-4 border rounded-lg cursor-pointer transition-all duration-150 ${
-                      isSelected
-                        ? 'border-blue-600 bg-blue-50/70 text-blue-900 shadow-xs'
-                        : 'border-slate-200 hover:bg-blue-50/20 hover:border-blue-300'
-                    }`}
-                  >
-                    <span
-                      className={`w-9 h-9 shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-sm mr-4 transition-all ${
+            {currentQuestion && (
+              <div className="space-y-3.5 mt-8 animate-fade-in">
+                {(['A', 'B', 'C', 'D'] as const).map((opt) => {
+                  const isSelected = answers[currentQuestion.id] === opt;
+                  return (
+                    <label
+                      key={opt}
+                      onClick={() => handleSelectOption(opt)}
+                      className={`group flex items-center p-4 border rounded-lg cursor-pointer transition-all duration-150 ${
                         isSelected
-                          ? 'bg-blue-600 border-blue-600 text-white'
-                          : 'border-slate-300 text-slate-500 group-hover:border-blue-500 group-hover:text-blue-600 bg-slate-50'
+                          ? 'border-blue-600 bg-blue-50/70 text-blue-900 shadow-xs'
+                          : 'border-slate-200 hover:bg-blue-50/25 hover:border-blue-300'
                       }`}
                     >
-                      {opt}
-                    </span>
-                    <span className={`text-sm md:text-md ${isSelected ? 'font-bold text-blue-950' : 'text-slate-700 font-medium'}`}>
-                      {currentQuestion.options[opt]}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+                      <span
+                        className={`w-9 h-9 shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-sm mr-4 transition-all ${
+                          isSelected
+                            ? 'bg-blue-600 border-blue-600 text-white'
+                            : 'border-slate-300 text-slate-500 group-hover:border-blue-500 group-hover:text-blue-600 bg-slate-50'
+                        }`}
+                      >
+                        {opt}
+                      </span>
+                      <span className={`text-sm md:text-md ${isSelected ? 'font-bold text-blue-950' : 'text-slate-700 font-medium'}`}>
+                        {currentQuestion.options[opt]}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Bottom Footer Navigation Buttons */}
@@ -219,16 +249,18 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
               <span>←</span> SOAL SEBELUMNYA
             </button>
 
-            <button
-              onClick={handleToggleRagu}
-              className={`px-6 py-2.5 text-xs font-bold rounded transition-all uppercase tracking-wider cursor-pointer ${
-                raguRagu[currentQuestion.id]
-                  ? 'bg-yellow-500 text-black border-2 border-yellow-600'
-                  : 'bg-yellow-400 hover:bg-yellow-500 text-black'
-              }`}
-            >
-              🚀 RAGU-RAGU
-            </button>
+            {currentQuestion && (
+              <button
+                onClick={handleToggleRagu}
+                className={`px-6 py-2.5 text-xs font-bold rounded transition-all uppercase tracking-wider cursor-pointer ${
+                  raguRagu[currentQuestion.id]
+                    ? 'bg-yellow-550 text-black border-2 border-yellow-600'
+                    : 'bg-yellow-400 hover:bg-yellow-500 text-black'
+                }`}
+              >
+                🚀 PENANDA RAGU-RAGU
+              </button>
+            )}
 
             <button
               onClick={handleNext}
@@ -268,7 +300,7 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
             {/* Categorized list items vertically */}
             <div className="space-y-4 max-h-[38vh] overflow-y-auto pr-1">
               {dimensionList.map((dim) => {
-                const groupedQuestions = dimensionsMap[dim];
+                const groupedQuestions = dimensionsMap[dim] || [];
                 return (
                   <div key={dim} className="space-y-1.5">
                     <div className={`p-1.5 px-2.5 rounded font-bold text-[10px] uppercase border ${getDimensionColor(dim)} flex justify-between`}>
@@ -282,7 +314,7 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
                       {groupedQuestions.map((q) => {
                         const isAnswered = !!answers[q.id];
                         const isRagu = !!raguRagu[q.id];
-                        const isActive = questions[currentIdx].id === q.id;
+                        const isActive = questions[currentIdx]?.id === q.id;
 
                         let blockClass = 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200/50';
                         if (isActive) {
@@ -312,29 +344,39 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
 
           {/* AI Recommendation Predictive Dashboard from HTML Theme */}
           <div className="bg-[#2C3E50] rounded-xl shadow-md border border-slate-800 p-4 text-white">
-            <h3 className="text-[10px] font-bold text-yellow-400 mb-3 uppercase tracking-wider font-mono flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-400 shrink-0" /> ✨ Kecenderungan RIASEC Anda (Live)
+            <h3 className="text-[10px] font-bold text-yellow-400 mb-3 uppercase tracking-wider font-mono flex items-center gap-1.5 flex-wrap">
+              <Sparkles className="w-3.5 h-3.5 text-yellow-400 shrink-0" /> ✨ Kecenderungan {isBakat ? 'Kecerdasan' : 'RIASEC'} (Live)
             </h3>
             
             <div className="space-y-2 pb-1 text-[11px]">
               {dimensionList.map((dim) => {
                 const pct = liveAffinity.scores[dim] || 0;
-                let colorClass = 'bg-rose-550';
-                if (dim === 'Investigative') colorClass = 'bg-cyan-500';
-                else if (dim === 'Artistic') colorClass = 'bg-amber-500';
-                else if (dim === 'Social') colorClass = 'bg-emerald-500';
+                let colorClass = 'bg-rose-500';
+                
+                // Color mapping
+                if (dim === 'Investigative' || dim === 'Logis') colorClass = 'bg-cyan-500';
+                else if (dim === 'Artistic' || dim === 'Kinestetik') colorClass = 'bg-amber-500';
+                else if (dim === 'Social' || dim === 'Interpersonal') colorClass = 'bg-emerald-500';
                 else if (dim === 'Enterprising') colorClass = 'bg-indigo-500';
-                else if (dim === 'Conventional') colorClass = 'bg-violet-500';
+                else if (dim === 'Conventional' || dim === 'Musik') colorClass = 'bg-violet-500';
+                else if (dim === 'Linguistik') colorClass = 'bg-blue-500';
+                else if (dim === 'Naturalistik') colorClass = 'bg-lime-500';
+                else if (dim === 'Intrapersonal') colorClass = 'bg-slate-500';
+
+                let labelText = dim;
+                if (!isBakat) {
+                  labelText = dim === 'Realistic' ? 'R - Realistic' : 
+                              dim === 'Investigative' ? 'I - Investigative' :
+                              dim === 'Artistic' ? 'A - Artistic' :
+                              dim === 'Social' ? 'S - Social' :
+                              dim === 'Enterprising' ? 'E - Enterprising' :
+                              'C - Conventional';
+                }
 
                 return (
                   <div key={dim} className="flex flex-col gap-1">
                     <div className="flex justify-between text-[10px] font-semibold text-slate-200">
-                      <span>{dim === 'Realistic' ? 'R - Realistic' : 
-                            dim === 'Investigative' ? 'I - Investigative' :
-                            dim === 'Artistic' ? 'A - Artistic' :
-                            dim === 'Social' ? 'S - Social' :
-                            dim === 'Enterprising' ? 'E - Enterprising' :
-                            'C - Conventional'}</span>
+                      <span>{labelText}</span>
                       <span className="font-mono">{pct}%</span>
                     </div>
                     <div className="w-full bg-slate-700/60 h-1.5 rounded overflow-hidden">
@@ -345,10 +387,10 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
               })}
 
               <div className="flex flex-col gap-1 text-[10px] bg-white/10 p-2.5 border border-white/5 rounded-lg mt-3">
-                <p className="font-black text-yellow-250 uppercase tracking-wide text-[9px]">Prediksi Sementara:</p>
+                <p className="font-black text-yellow-200 uppercase tracking-wide text-[9px]">Prediksi Sementara:</p>
                 <p className="text-[11px] leading-tight opacity-90 italic mt-0.5">
                   {answeredCount < 10 
-                    ? "Isi minimal 10 soal untuk memulai analisis kecenderungan minat."
+                    ? "Isi minimal 10 soal untuk membuka prediksi real-time."
                     : `Tipe dominan: ${liveAffinity.major.split(' - ')[0]}`
                   }
                 </p>
@@ -362,19 +404,20 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
                 }
                 setShowConfirmModal(true);
               }}
-              className="w-full mt-3.5 py-2.5 bg-slate-100 hover:bg-slate-250 text-[#2C3E50] hover:text-[#2C3E50] text-[10px] font-black rounded uppercase tracking-wider cursor-pointer"
+              className="w-full mt-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#2C3E50] text-[10px] font-black rounded uppercase tracking-wider cursor-pointer"
             >
               Kirim Hasil Uji (Selesai)
             </button>
           </div>
 
           <button
+            type="button"
             onClick={() => {
               if (window.confirm('Keluar dari sistem CBT? Seluruh progres saat ini yang belum dikirim akan hilang.')) {
                 onExit();
               }
             }}
-            className="text-center font-mono font-bold uppercase text-[9px] text-slate-550 hover:text-rose-600 transition-colors py-1 hover:underline cursor-pointer"
+            className="text-center font-mono font-bold uppercase text-[9px] text-slate-500 hover:text-rose-600 transition-colors py-1 hover:underline cursor-pointer"
           >
             ❌ Batalkan Ujian & Keluar
           </button>
@@ -385,9 +428,9 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
       {/* Sub-Footer / Legend */}
       <footer className="bg-slate-200 border-t border-slate-300 px-6 py-2.5 flex flex-col sm:flex-row justify-between items-center text-[10px] text-slate-600 shrink-0 gap-2 font-mono">
         <p className="font-bold flex items-center gap-1">
-          <AlertCircle className="w-3.5 h-3.5 text-slate-500" /> CBT Panel • Sistem Penilaian Minat Bakat Takhassus
+          <AlertCircle className="w-3.5 h-3.5 text-slate-550" /> CBT Panel • Sistem Penilaian Minat & Bakat Takhassus
         </p>
-        <p className="font-medium italic">Sistem Pendukung Keputusan Minat Bakat © Wonosobo</p>
+        <p className="font-medium italic">Sistem Pendukung Keputusan BK © Wonosobo</p>
       </footer>
 
       {/* Confirmation Modal */}
@@ -395,13 +438,13 @@ export default function CBTLayout({ student, questions, onFinish, onExit }: CBTL
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-300 space-y-4">
             <div className="w-12 h-12 rounded-full bg-blue-100 text-[#2C3E50] flex items-center justify-center mx-auto">
-              <HelpCircle className="w-6 h-6" />
+              <HelpCircle className="w-6 h-6 animate-bounce" />
             </div>
             
             <div className="text-center space-y-2">
               <h3 className="text-lg font-bold text-slate-900 uppercase font-display">Kirim Hasil Ujian?</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Anda selesai menjawab <strong className="text-slate-850 font-bold">{answeredCount}</strong> dari <strong className="text-slate-850 font-bold">{totalQuestions}</strong> kuesioner kognitif.
+                Anda selesai menjawab <strong className="text-slate-800 font-bold">{answeredCount}</strong> dari <strong className="text-slate-800 font-bold">{totalQuestions}</strong> kuesioner kognitif.
                 {answeredCount < totalQuestions && (
                   <span className="block text-amber-700 font-bold mt-2 bg-amber-50 border border-amber-200 rounded p-2 text-[11px]">
                     ⚠️ Peringatan: Ada {totalQuestions - answeredCount} soal belum terisi! Analisis AI akan memberikan hasil estimasi parsial jika Anda mengirimkan sekarang.

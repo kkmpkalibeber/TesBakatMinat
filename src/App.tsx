@@ -4,6 +4,7 @@ import CBTLayout from './components/CBTLayout';
 import ResultScreen from './components/ResultScreen';
 import AdminPanel from './components/AdminPanel';
 import { SIMULATION_QUESTIONS } from './data/simulationQuestions';
+import { BAKAT_QUESTIONS } from './data/bakatQuestions';
 import { Student, Question, TestCompletion } from './types';
 
 export default function App() {
@@ -13,7 +14,8 @@ export default function App() {
   
   // Dynamic persistent states
   const [completions, setCompletions] = useState<TestCompletion[]>([]);
-  const [questions, setQuestions] = useState<Question[]>(SIMULATION_QUESTIONS);
+  const [minatQuestions, setMinatQuestions] = useState<Question[]>(SIMULATION_QUESTIONS);
+  const [bakatQuestions, setBakatQuestions] = useState<Question[]>(BAKAT_QUESTIONS);
 
   // Load from localStorage on initialization
   useEffect(() => {
@@ -23,9 +25,14 @@ export default function App() {
         setCompletions(JSON.parse(storedCompletions));
       }
 
-      const storedQuestions = localStorage.getItem('tbt_questions');
-      if (storedQuestions) {
-        setQuestions(JSON.parse(storedQuestions));
+      const storedMinat = localStorage.getItem('tbt_questions');
+      if (storedMinat) {
+        setMinatQuestions(JSON.parse(storedMinat));
+      }
+
+      const storedBakat = localStorage.getItem('tbt_bakat_questions');
+      if (storedBakat) {
+        setBakatQuestions(JSON.parse(storedBakat));
       }
     } catch (e) {
       console.error('Error loading data from local storage:', e);
@@ -33,18 +40,27 @@ export default function App() {
   }, []);
 
   // Save questions when they change
-  const handleApplyNewQuestions = (newQuestions: Question[]) => {
-    setQuestions(newQuestions);
+  const handleApplyMinatQuestions = (newQuestions: Question[]) => {
+    setMinatQuestions(newQuestions);
     try {
       localStorage.setItem('tbt_questions', JSON.stringify(newQuestions));
     } catch (e) {
-      console.error('Error saving new questions:', e);
+      console.error('Error saving new minat questions:', e);
+    }
+  };
+
+  const handleApplyBakatQuestions = (newQuestions: Question[]) => {
+    setBakatQuestions(newQuestions);
+    try {
+      localStorage.setItem('tbt_bakat_questions', JSON.stringify(newQuestions));
+    } catch (e) {
+      console.error('Error saving new bakat questions:', e);
     }
   };
 
   // Add a test completion record to history
   const handleSavedCompletion = (newRec: TestCompletion) => {
-    const updated = [newRec, ...completions.filter(item => item.name !== newRec.name || item.className !== newRec.className)];
+    const updated = [newRec, ...completions.filter(item => item.name !== newRec.name || item.className !== newRec.className || item.testType !== newRec.testType)];
     setCompletions(updated);
     try {
       localStorage.setItem('tbt_completions', JSON.stringify(updated));
@@ -74,6 +90,8 @@ export default function App() {
     setCurrentScreen('result');
   };
 
+  const activeQuestions = student?.testType === 'bakat' ? bakatQuestions : minatQuestions;
+
   return (
     <div id="application-router-portal" className="min-h-screen text-slate-900 bg-slate-50 selection:bg-indigo-500 selection:text-white">
       {currentScreen === 'setup' && (
@@ -86,7 +104,7 @@ export default function App() {
       {currentScreen === 'cbt' && student && (
         <CBTLayout
           student={student}
-          questions={questions}
+          questions={activeQuestions}
           onFinish={handleFinishTest}
           onExit={() => setCurrentScreen('setup')}
         />
@@ -96,7 +114,7 @@ export default function App() {
         <ResultScreen
           student={student}
           answers={answers}
-          questions={questions}
+          questions={activeQuestions}
           onRestart={() => {
             setStudent(null);
             setAnswers({});
@@ -109,8 +127,10 @@ export default function App() {
       {currentScreen === 'admin' && (
         <AdminPanel
           completions={completions}
-          currentQuestions={questions}
-          onApplyQuestions={handleApplyNewQuestions}
+          minatQuestions={minatQuestions}
+          bakatQuestions={bakatQuestions}
+          onApplyMinatQuestions={handleApplyMinatQuestions}
+          onApplyBakatQuestions={handleApplyBakatQuestions}
           onClearCompletions={handleClearCompletions}
           onBackToMain={() => setCurrentScreen('setup')}
         />
@@ -118,4 +138,3 @@ export default function App() {
     </div>
   );
 }
-

@@ -15,7 +15,7 @@ export interface RIASECResult {
   }>;
 }
 
-const DIMENSION_METADATA: Record<DimensionType, { title: string; desc: string; majors: string; careers: string }> = {
+const DIMENSION_METADATA: Record<string, { title: string; desc: string; majors: string; careers: string }> = {
   Realistic: {
     title: "Realistic (R) - Si Praktis & Tangkas",
     desc: "Anda memiliki kepribadian praktis, tangkas, dan menyukai pengerjaan fisik secara langsung. Anda cenderung menyukai kegiatan yang menggunakan alat, merakit mesin, pengerjaan di bengkel/laboratorium, atau aktivitas di luar ruangan.",
@@ -54,9 +54,9 @@ const DIMENSION_METADATA: Record<DimensionType, { title: string; desc: string; m
   }
 };
 
-export function calculateMajorAffinity(scores: Record<DimensionType, number>): RIASECResult {
+export function calculateMajorAffinity(scores: Record<string, number>): RIASECResult {
   // Each dimension has 15 questions, max score per question is 4 points, total max = 60 points.
-  const raws: Record<DimensionType, number> = {
+  const raws: Record<string, number> = {
     Realistic: scores.Realistic || 0,
     Investigative: scores.Investigative || 0,
     Artistic: scores.Artistic || 0,
@@ -66,7 +66,7 @@ export function calculateMajorAffinity(scores: Record<DimensionType, number>): R
   };
 
   const percentages: Record<string, number> = {};
-  const listKeys: DimensionType[] = ['Realistic', 'Investigative', 'Artistic', 'Social', 'Enterprising', 'Conventional'];
+  const listKeys = ['Realistic', 'Investigative', 'Artistic', 'Social', 'Enterprising', 'Conventional'];
   
   listKeys.forEach(k => {
     // Math.round((points / 60) * 100) -> Minimum raw is 15, maximum is 60, but let's just do standard raw percentage
@@ -77,7 +77,7 @@ export function calculateMajorAffinity(scores: Record<DimensionType, number>): R
   const sortedDimensions = listKeys.map(k => {
     const meta = DIMENSION_METADATA[k];
     return {
-      dim: k,
+      dim: k as DimensionType,
       val: raws[k],
       pct: percentages[k],
       title: meta.title,

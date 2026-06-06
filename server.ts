@@ -34,7 +34,7 @@ async function startServer() {
   // API Route: Analyze Scores using Gemini AI or Local Fallback
   app.post('/api/analyze', async (req, res) => {
     try {
-      const { name, className, scores, recommendedMajor, affinities } = req.body;
+      const { name, className, testType, scores, recommendedMajor, affinities } = req.body;
 
       if (!name || !scores) {
         return res.status(400).json({ error: 'Missing required student or score data.' });
@@ -51,7 +51,33 @@ async function startServer() {
       }
 
       // We have a live Gemini client! Call Gemini API
-      const prompt = `Anda adalah AI psikolog pendidikan profesional yang menganalisis hasil tes bakat minat kuesioner RIASEC siswa di SMA TAKHASSUS AL QUR'AN KALIBEBER WONOSOBO. 
+      let prompt = '';
+      if (testType === 'bakat') {
+        prompt = `Anda adalah AI psikolog pendidikan profesional yang menganalisis hasil kuesioner bakat Multiple Intelligences siswa di SMA TAKHASSUS AL QUR'AN KALIBEBER WONOSOBO. 
+Nama siswa: ${name}
+Kelas: ${className || 'Umum'}
+
+Skor kecerdasan Multiple Intelligences mereka (poin mentah maksimal 60 per kategori, atau dalam persentase):
+- Kecerdasan Spasial (Visual): ${scores.Spasial || 0} / 60 (${affinities?.Spasial || 0}%)
+- Kecerdasan Linguistik (Verbal): ${scores.Linguistik || 0} / 60 (${affinities?.Linguistik || 0}%)
+- Kecerdasan Logis (Matematika): ${scores.Logis || 0} / 60 (${affinities?.Logis || 0}%)
+- Kecerdasan Kinestetik (Jasmani): ${scores.Kinestetik || 0} / 60 (${affinities?.Kinestetik || 0}%)
+- Kecerdasan Musik: ${scores.Musik || 0} / 60 (${affinities?.Musik || 0}%)
+- Kecerdasan Interpersonal: ${scores.Interpersonal || 0} / 60 (${affinities?.Interpersonal || 0}%)
+- Kecerdasan Intrapersonal (Spiritualis/Mandiri): ${scores.Intrapersonal || 0} / 60 (${affinities?.Intrapersonal || 0}%)
+- Kecerdasan Naturalistik (Pecinta Alam): ${scores.Naturalistik || 0} / 60 (${affinities?.Naturalistik || 0}%)
+
+Hasil Kepribadian Dominan Utama: ${recommendedMajor}.
+
+Buatlah laporan analisis psikologis kuesioner Multiple Intelligences ringkas, hangat, inspiratif, dan persuasif dalam bahasa Indonesia terstruktur yang:
+1. Menjelaskan secara hangat kombinasi kecerdasan tertinggi mereka (terutama tipe dominan: ${recommendedMajor}) beserta ciri khas keunggulannya yang menonjol.
+2. Memberikan motivasi tulus mengapa potensi kecerdasan majemuk ini merupakan karunia besar untuk masa depan mereka.
+3. Memberikan contoh konkret jurusan kuliah di universitas serta proyeksi prospek karir masa depan yang paling kompatibel.
+4. Hubungkan dengan nilai-nilai luhur kepemimpinan, akhlak mulia, serta harmonisasi ilmu agama/Al-Qur'an dan ilmu umum untuk lulusan penghafal Al-Qur'an di SMA Takhassus Al-Qur'an Wonosobo (termasuk mengaitkan jenis bakat ke tokoh teladan Islam cerdas).
+
+Harap buat sepanjang 2-3 paragraf padat, bermakna mendalam, ramah, menginspirasi, dan kembalikan dalam paragraf bersih tanpa markdown aneh (hanya boleh cetak tebal).`;
+      } else {
+        prompt = `Anda adalah AI psikolog pendidikan profesional yang menganalisis hasil tes bakat minat kuesioner RIASEC siswa di SMA TAKHASSUS AL QUR'AN KALIBEBER WONOSOBO. 
 Nama siswa: ${name}
 Kelas: ${className || 'Umum'}
 
@@ -72,6 +98,7 @@ Buatlah laporan analisis psikologis kuesioner RIASEC ringkas, hangat, inspiratif
 4. Hubungkan dengan nilai-nilai mulia kepemimpinan, berakhlak terpuji, serta integrasi ilmu agama dan ilmu umum yang harmonis untuk lulusan penghafal/penjaga Al-Qur'an di SMA Takhassus Al Qur'an Wonosobo (misal: insinyur hafidz, dokter muslim, seniman religi kreatif, penasehat syariah, jurnalis muslim/mutakalim).
 
 Harap buat sepanjang 2-3 paragraf padat, bermakna mendalam, ramah, menginspirasi, dan kembalikan dalam paragraf bersih tanpa markdown aneh (hanya boleh cetak tebal).`;
+      }
 
       const response = await client.models.generateContent({
         model: 'gemini-3.5-flash',

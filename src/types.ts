@@ -4,10 +4,18 @@ export type DimensionType =
   | 'Artistic'
   | 'Social'
   | 'Enterprising'
-  | 'Conventional';
+  | 'Conventional'
+  | 'Spasial'
+  | 'Linguistik'
+  | 'Logis'
+  | 'Kinestetik'
+  | 'Musik'
+  | 'Interpersonal'
+  | 'Intrapersonal'
+  | 'Naturalistik';
 
 export interface Question {
-  id: number; // 1 to 90
+  id: number; // 1 to 120
   dimension: DimensionType;
   text: string;
   options: {
@@ -28,6 +36,7 @@ export interface Student {
   name: string;
   className: string;
   schoolName: string;
+  testType: 'minat' | 'bakat';
 }
 
 export interface TestCompletion {
@@ -35,13 +44,15 @@ export interface TestCompletion {
   name: string;
   className: string;
   schoolName: string;
+  testType: 'minat' | 'bakat';
   answers: Record<number, 'A' | 'B' | 'C' | 'D'>;
-  scores: Record<DimensionType, number>;
+  scores: Record<string, number>;
   recommendedMajor: {
-    major: string; // Will store the dominant RIASEC dimension name (e.g. "Realistic")
-    scores: Record<string, number>; // Will store RIASEC scores in % format
+    major: string; // dominant dimension name
+    scores: Record<string, number>; // scores formatted as percentage
     explanation: string;
   };
   aiAnalysis?: string;
   timestamp: string;
 }
+
