@@ -6,6 +6,8 @@ import AdminPanel from './components/AdminPanel';
 import { SIMULATION_QUESTIONS } from './data/simulationQuestions';
 import { BAKAT_QUESTIONS } from './data/bakatQuestions';
 import { Student, Question, TestCompletion } from './types';
+import { collection, onSnapshot, setDoc, doc, deleteDoc, getDocs } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from './lib/firebase';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<'setup' | 'cbt' | 'result' | 'admin'>('setup');
@@ -17,7 +19,7 @@ export default function App() {
   const [minatQuestions, setMinatQuestions] = useState<Question[]>(SIMULATION_QUESTIONS);
   const [bakatQuestions, setBakatQuestions] = useState<Question[]>(BAKAT_QUESTIONS);
 
-  // Load from localStorage on initialization
+  // Load from localStorage on initialization and sync with Firestore in real-time
   useEffect(() => {
     try {
       const storedCompletions = localStorage.getItem('tbt_completions');
@@ -37,6 +39,37 @@ export default function App() {
     } catch (e) {
       console.error('Error loading data from local storage:', e);
     }
+
+    // Subscribe to Firestore for real-time completion record sync
+    const completionsRef = collection(db, 'completions');
+    const unsubscribe = onSnapshot(
+      completionsRef,
+      (snapshot) => {
+        const list: TestCompletion[] = [];
+        snapshot.forEach((d) => {
+          list.push(d.data() as TestCompletion);
+        });
+        // Sort descending by timestamp/date
+        list.sort((a, b) => {
+          const timeA = new Date(a.timestamp).getTime() || 0;
+          const timeB = new Date(b.timestamp).getTime() || 0;
+          return timeB - timeA;
+        });
+        setCompletions(list);
+        
+        // Sync locally
+        try {
+          localStorage.setItem('tbt_completions', JSON.stringify(list));
+        } catch (e) {
+          console.error('Local storage synchronization error:', e);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'completions');
+      }
+    );
+
+    return () => unsubscribe();
   }, []);
 
   // Save questions when they change
@@ -58,24 +91,36 @@ export default function App() {
     }
   };
 
-  // Add a test completion record to history
-  const handleSavedCompletion = (newRec: TestCompletion) => {
-    const updated = [newRec, ...completions.filter(item => item.name !== newRec.name || item.className !== newRec.className || item.testType !== newRec.testType)];
+  // Add a test completion record to history and save to Firestore
+  const handleSavedCompletion = async (newRec: TestCompletion) => {
+    const updated = [newRec, ...completions.filter(item => item.id !== newRec.id)];
     setCompletions(updated);
     try {
       localStorage.setItem('tbt_completions', JSON.stringify(updated));
     } catch (e) {
-      console.error('Error saving new completions:', e);
+      console.error('Error saving new completions locally:', e);
+    }
+
+    try {
+      const docRef = doc(db, 'completions', newRec.id);
+      await setDoc(docRef, newRec);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `completions/${newRec.id}`);
     }
   };
 
-  // Clears list of registered completions
-  const handleClearCompletions = () => {
-    setCompletions([]);
+  // Clears list of registered completions globally (Firestore) and locally
+  const handleClearCompletions = async () => {
     try {
+      const completionsRef = collection(db, 'completions');
+      const snapshot = await getDocs(completionsRef);
+      const deletePromises = snapshot.docs.map((d) => deleteDoc(d.ref));
+      await Promise.all(deletePromises);
+      
+      setCompletions([]);
       localStorage.removeItem('tbt_completions');
-    } catch (e) {
-      console.error('Error clearing completions:', e);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'completions');
     }
   };
 
@@ -84,6 +129,7 @@ export default function App() {
     setAnswers({});
     setCurrentScreen('cbt');
   };
+
 
   const handleFinishTest = (finalAnswers: Record<number, 'A' | 'B' | 'C' | 'D'>) => {
     setAnswers(finalAnswers);

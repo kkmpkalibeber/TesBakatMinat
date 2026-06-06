@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "completion": {
+      "title": "Test Completion",
+      "description": "Records representing completed student cognitive interest and talent tests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "className": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "testType": { "type": "string", "enum": ["minat", "bakat"] },
+        "answers": { "type": "object" },
+        "scores": { "type": "object" },
+        "recommendedMajor": { "type": "object" },
+        "aiAnalysis": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "name", "className", "schoolName", "testType", "answers", "scores", "recommendedMajor", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/completions/{completionId}": {
+      "schema": "completion",
+      "description": "Collection containing all student test completion records."
+    }
+  }
+}

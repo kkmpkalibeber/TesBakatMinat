@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function isValidCompletion(data) {
+      return data.keys().hasAll(['id', 'name', 'className', 'schoolName', 'testType', 'answers', 'scores', 'recommendedMajor', 'timestamp'])
+        && data.keys().size() <= 11
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 150
+        && data.className is string && data.className.size() <= 100
+        && data.schoolName is string && data.schoolName.size() <= 250
+        && (data.testType == 'minat' || data.testType == 'bakat')
+        && data.answers is map
+        && data.scores is map
+        && data.recommendedMajor is map
+        && data.timestamp is string
+        && (!data.keys().hasAll(['aiAnalysis']) || (data.aiAnalysis is string && data.aiAnalysis.size() <= 100000));
+    }
+
+    match /completions/{completionId} {
+      allow get: if isValidId(completionId);
+      allow list: if true;
+      allow create: if isValidId(completionId) && isValidCompletion(incoming());
+      allow update: if false; // Immutable test completions
+      allow delete: if true; // Allows clearing completions from the Admin menu
+    }
+  }
+}
