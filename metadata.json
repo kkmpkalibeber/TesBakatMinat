@@ -1,0 +1,6 @@
+{
+  "name": "Tes Bakat Minat Siswa",
+  "description": "Aplikasi Tes Bakat & Minat Siswa SMA Takhassus Al-Qur'an Kalibeber Wonosobo dengan sistem CBT mirip ANBK, analisis rekomendasi jurusan (IPA, IPS, Bahasa) berbasis AI, monitoring laporannya, cetak F4 PDF, dan import soal dari Excel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
