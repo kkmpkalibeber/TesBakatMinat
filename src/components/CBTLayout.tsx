@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, HelpCircle, CheckSquare, Sparkles, AlertCircle } from 'lucide-react';
 import { Question, Student } from '../types';
 import { calculateMajorAffinity } from '../utils/analyzeScore';
 import { calculateBakatAffinity } from '../utils/analyzeScoreBakat';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 interface CBTLayoutProps {
   student: Student;
@@ -12,15 +14,108 @@ interface CBTLayoutProps {
 }
 
 export default function CBTLayout({ student, questions, onFinish, onExit }: CBTLayoutProps) {
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
+  const [currentIdx, setCurrentIdx] = useState<number>(() => {
+    try {
+      const stored = localStorage.getItem('tbt_active_session');
+      if (stored) {
+        const session = JSON.parse(stored);
+        if (session && session.student && session.student.name === student.name && session.student.testType === student.testType) {
+          return typeof session.currentIdx === 'number' ? session.currentIdx : 0;
+        }
+      }
+    } catch (e) {
+      console.error('Error parsing stored session index:', e);
+    }
+    return 0;
+  });
+
+  const [answers, setAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>(() => {
+    try {
+      const stored = localStorage.getItem('tbt_active_session');
+      if (stored) {
+        const session = JSON.parse(stored);
+        if (session && session.student && session.student.name === student.name && session.student.testType === student.testType) {
+          return session.answers || {};
+        }
+      }
+    } catch (e) {
+      console.error('Error parsing stored session answers:', e);
+    }
+    return {};
+  });
+
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [raguRagu, setRaguRagu] = useState<Record<number, boolean>>({});
-  
+  const [raguRagu, setRaguRagu] = useState<Record<number, boolean>>(() => {
+    try {
+      const stored = localStorage.getItem('tbt_active_session');
+      if (stored) {
+        const session = JSON.parse(stored);
+        if (session && session.student && session.student.name === student.name && session.student.testType === student.testType) {
+          return session.raguRagu || {};
+        }
+      }
+    } catch (e) {
+      console.error('Error parsing stored session ragu-ragu:', e);
+    }
+    return {};
+  });
+
   const currentQuestion = questions[currentIdx] || questions[0];
   const questionNumber = currentIdx + 1;
   const totalQuestions = questions.length;
 
+  // Automatically sync test progress state changes to localStorage
+  useEffect(() => {
+    try {
+      const activeSession = {
+        student,
+        currentIdx,
+        answers,
+        raguRagu
+      };
+      localStorage.setItem('tbt_active_session', JSON.stringify(activeSession));
+    } catch (e) {
+      console.error('Failed to save active session state to localStorage:', e);
+    }
+  }, [student, currentIdx, answers, raguRagu]);
+
+  // Synchronize student session to Firestore in real-time
+  useEffect(() => {
+    let active = true;
+    const syncSession = async () => {
+      try {
+        const sessionId = `${student.name}_${student.className}_${student.testType}`
+          .replace(/[^a-zA-Z0-9_\-]/g, '_')
+          .slice(0, 120);
+
+        const docRef = doc(db, 'active_sessions', sessionId);
+        await setDoc(docRef, {
+          id: sessionId,
+          name: student.name,
+          className: student.className,
+          schoolName: student.schoolName,
+          testType: student.testType,
+          answersCount: Object.keys(answers).length,
+          totalQuestions: totalQuestions,
+          timestamp: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error('Error updating active session in Firestore:', err);
+      }
+    };
+
+    const timeout = setTimeout(() => {
+      if (active) {
+        syncSession();
+      }
+    }, 500);
+
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+  }, [student, answers, totalQuestions]);
+  
   const isBakat = student.testType === 'bakat';
 
   const handleSelectOption = (option: 'A' | 'B' | 'C' | 'D') => {

@@ -36,6 +36,16 @@ export default function App() {
       if (storedBakat) {
         setBakatQuestions(JSON.parse(storedBakat));
       }
+
+      const storedActiveSession = localStorage.getItem('tbt_active_session');
+      if (storedActiveSession) {
+        const session = JSON.parse(storedActiveSession);
+        if (session && session.student) {
+          setStudent(session.student);
+          setAnswers(session.answers || {});
+          setCurrentScreen('cbt');
+        }
+      }
     } catch (e) {
       console.error('Error loading data from local storage:', e);
     }
@@ -125,15 +135,28 @@ export default function App() {
   };
 
   const handleStartTest = (info: Student) => {
+    localStorage.removeItem('tbt_active_session');
     setStudent(info);
     setAnswers({});
     setCurrentScreen('cbt');
   };
 
 
-  const handleFinishTest = (finalAnswers: Record<number, 'A' | 'B' | 'C' | 'D'>) => {
+  const handleFinishTest = async (finalAnswers: Record<number, 'A' | 'B' | 'C' | 'D'>) => {
     setAnswers(finalAnswers);
     setCurrentScreen('result');
+    localStorage.removeItem('tbt_active_session');
+    
+    if (student) {
+      try {
+        const sessionId = `${student.name}_${student.className}_${student.testType}`
+          .replace(/[^a-zA-Z0-9_\-]/g, '_')
+          .slice(0, 120);
+        await deleteDoc(doc(db, 'active_sessions', sessionId));
+      } catch (e) {
+        console.error('Error deleting active session on finish:', e);
+      }
+    }
   };
 
   const activeQuestions = student?.testType === 'bakat' ? bakatQuestions : minatQuestions;
@@ -152,7 +175,22 @@ export default function App() {
           student={student}
           questions={activeQuestions}
           onFinish={handleFinishTest}
-          onExit={() => setCurrentScreen('setup')}
+          onExit={async () => {
+            if (student) {
+              try {
+                const sessionId = `${student.name}_${student.className}_${student.testType}`
+                  .replace(/[^a-zA-Z0-9_\-]/g, '_')
+                  .slice(0, 120);
+                await deleteDoc(doc(db, 'active_sessions', sessionId));
+              } catch (e) {
+                console.error('Error deleting active session on exit:', e);
+              }
+            }
+            localStorage.removeItem('tbt_active_session');
+            setStudent(null);
+            setAnswers({});
+            setCurrentScreen('setup');
+          }}
         />
       )}
 

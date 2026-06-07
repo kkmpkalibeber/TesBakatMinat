@@ -17,12 +17,32 @@
         "timestamp": { "type": "string" }
       },
       "required": ["id", "name", "className", "schoolName", "testType", "answers", "scores", "recommendedMajor", "timestamp"]
+    },
+    "active_session": {
+      "title": "Active Study/CBT Session",
+      "description": "Represents an active, ongoing test-taking progress of a student used for real-time admin monitoring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "className": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "testType": { "type": "string", "enum": ["minat", "bakat"] },
+        "answersCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "name", "className", "schoolName", "testType", "answersCount", "totalQuestions", "timestamp"]
     }
   },
   "firestore": {
     "/completions/{completionId}": {
       "schema": "completion",
       "description": "Collection containing all student test completion records."
+    },
+    "/active_sessions/{sessionId}": {
+      "schema": "active_session",
+      "description": "Collection containing all student test sessions in progress."
     }
   }
 }

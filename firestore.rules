@@ -16,6 +16,19 @@ service cloud.firestore {
       return request.resource.data;
     }
     
+    function isValidActiveSession(data) {
+      return data.keys().hasAll(['id', 'name', 'className', 'schoolName', 'testType', 'answersCount', 'totalQuestions', 'timestamp'])
+        && data.keys().size() == 8
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 150
+        && data.className is string && data.className.size() <= 100
+        && data.schoolName is string && data.schoolName.size() <= 250
+        && (data.testType == 'minat' || data.testType == 'bakat')
+        && data.answersCount is int
+        && data.totalQuestions is int
+        && data.timestamp is string;
+    }
+
     function isValidCompletion(data) {
       return data.keys().hasAll(['id', 'name', 'className', 'schoolName', 'testType', 'answers', 'scores', 'recommendedMajor', 'timestamp'])
         && data.keys().size() <= 11
@@ -37,6 +50,14 @@ service cloud.firestore {
       allow create: if isValidId(completionId) && isValidCompletion(incoming());
       allow update: if false; // Immutable test completions
       allow delete: if true; // Allows clearing completions from the Admin menu
+    }
+
+    match /active_sessions/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if true;
+      allow create: if isValidId(sessionId) && isValidActiveSession(incoming());
+      allow update: if isValidId(sessionId) && isValidActiveSession(incoming());
+      allow delete: if true;
     }
   }
 }
