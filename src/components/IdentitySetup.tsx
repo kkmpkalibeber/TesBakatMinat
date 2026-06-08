@@ -7,10 +7,18 @@ interface IdentitySetupProps {
   onEnterAdmin: () => void;
 }
 
+const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+const smataqClasses = [
+  ...letters.map(l => `10. ${l}`),
+  ...letters.map(l => `11. ${l}`),
+  ...letters.map(l => `12. ${l}`)
+];
+
 export default function IdentitySetup({ onStart, onEnterAdmin }: IdentitySetupProps) {
   const [name, setName] = useState('');
-  const [className, setClassName] = useState('');
-  const [schoolName, setSchoolName] = useState('SMA TAKHASSUS AL QUR\'AN KALIBEBER WONOSOBO');
+  const [schoolOption, setSchoolOption] = useState<'smataq' | 'other'>('smataq');
+  const [className, setClassName] = useState('10. A');
+  const [customSchool, setCustomSchool] = useState('');
   const [testType, setTestType] = useState<'minat' | 'bakat'>('minat');
   const [error, setError] = useState('');
 
@@ -26,14 +34,31 @@ export default function IdentitySetup({ onStart, onEnterAdmin }: IdentitySetupPr
       setError('Nama Lengkap harus diisi.');
       return;
     }
-    if (!className.trim()) {
-      setError('Kelas harus diisi.');
-      return;
+
+    let finalSchool = '';
+    let finalClass = '';
+
+    if (schoolOption === 'smataq') {
+      finalSchool = "SMA TAKHASUS AL QUR'AN";
+      finalClass = className;
+    } else {
+      if (!customSchool.trim()) {
+        setError('Nama Asal Sekolah harus diisi.');
+        return;
+      }
+      finalSchool = customSchool.trim();
+
+      if (!className.trim()) {
+        setError('Kelas / Kelompok Belajar harus diisi.');
+        return;
+      }
+      finalClass = className.trim();
     }
+
     onStart({
       name: name.trim(),
-      className: className.trim(),
-      schoolName: schoolName.trim() || 'SMA TAKHASSUS AL QUR\'AN KALIBEBER WONOSOBO',
+      className: finalClass,
+      schoolName: finalSchool,
       testType: testType
     });
   };
@@ -131,35 +156,107 @@ export default function IdentitySetup({ onStart, onEnterAdmin }: IdentitySetupPr
             </div>
 
             <div>
-              <label htmlFor="student-class-input" className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-[#2C3E50]" /> Kelas / Kelompok Belajar
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+                <School className="w-3.5 h-3.5 text-[#2C3E50]" /> Pilihan Nama Sekolah Asal
               </label>
-              <input
-                id="student-class-input"
-                type="text"
-                placeholder="Contoh: XII MIPA 1 / XII IPS 2"
-                value={className}
-                onChange={(e) => {
-                  setClassName(e.target.value);
-                  setError('');
-                }}
-                className="w-full bg-slate-50 border border-slate-300 hover:border-slate-400 focus:border-[#2C3E50] focus:ring-1 focus:ring-[#2C3E50] rounded-lg px-4 py-3 text-sm text-slate-900 placeholder-slate-450 outline-none transition-all uppercase font-medium"
-                autoComplete="off"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                <button
+                  type="button"
+                  id="btn-school-smataq"
+                  onClick={() => {
+                    setSchoolOption('smataq');
+                    setClassName('10. A');
+                    setError('');
+                  }}
+                  className={`py-3 px-4 rounded-xl border text-xs font-bold uppercase tracking-wide cursor-pointer transition-all flex items-center justify-center gap-2 ${
+                    schoolOption === 'smataq'
+                      ? 'border-[#2C3E50] bg-slate-50 text-[#2C3E50] font-black ring-1 ring-[#2C3E50]/20'
+                      : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  🏫 SMA TAKHASUS AL QUR'AN
+                </button>
+                <button
+                  type="button"
+                  id="btn-school-other"
+                  onClick={() => {
+                    setSchoolOption('other');
+                    setClassName('');
+                    setError('');
+                    setCustomSchool('');
+                  }}
+                  className={`py-3 px-4 rounded-xl border text-xs font-bold uppercase tracking-wide cursor-pointer transition-all flex items-center justify-center gap-2 ${
+                    schoolOption === 'other'
+                      ? 'border-[#2C3E50] bg-slate-50 text-[#2C3E50] font-black ring-1 ring-[#2C3E50]/20'
+                      : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  🌐 Sekolah lain
+                </button>
+              </div>
             </div>
 
+            {schoolOption === 'other' && (
+              <div className="animate-fade-in space-y-1.5">
+                <label htmlFor="student-school-input" className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+                  <School className="w-3.5 h-3.5 text-[#2C3E50]" /> Masukkan Nama Sekolah Asal Anda
+                </label>
+                <input
+                  id="student-school-input"
+                  type="text"
+                  placeholder="Contoh: SMA Negeri 1 Wonosobo"
+                  value={customSchool}
+                  onChange={(e) => {
+                    setCustomSchool(e.target.value);
+                    setError('');
+                  }}
+                  className="w-full bg-slate-50 border border-slate-300 hover:border-slate-400 focus:border-[#2C3E50] focus:ring-1 focus:ring-[#2C3E50] rounded-lg px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all uppercase font-medium"
+                  autoComplete="off"
+                />
+              </div>
+            )}
+
             <div>
-              <label htmlFor="student-school-input" className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
-                <School className="w-3.5 h-3.5 text-[#2C3E50]" /> Nama Sekolah Asal
-              </label>
-              <input
-                id="student-school-input"
-                type="text"
-                placeholder="Nama sekolah"
-                value={schoolName}
-                className="w-full bg-slate-100 border border-slate-200 text-slate-500 rounded-lg px-4 py-3 text-sm outline-none cursor-default font-semibold"
-                disabled
-              />
+              {schoolOption === 'smataq' ? (
+                <div>
+                  <label htmlFor="student-class-select" className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#2C3E50]" /> Pilih Kelas / Rombel Anda
+                  </label>
+                  <select
+                    id="student-class-select"
+                    value={className}
+                    onChange={(e) => {
+                      setClassName(e.target.value);
+                      setError('');
+                    }}
+                    className="w-full bg-slate-50 border border-slate-300 hover:border-slate-400 focus:border-[#2C3E50] focus:ring-1 focus:ring-[#2C3E50] rounded-lg px-4 py-3 text-sm text-slate-900 outline-none transition-all uppercase font-medium cursor-pointer"
+                  >
+                    {smataqClasses.map((item) => (
+                      <option key={item} value={item}>
+                        Kelas {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="animate-fade-in">
+                  <label htmlFor="student-class-input" className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#2C3E50]" /> Kelas / Kelompok Belajar
+                  </label>
+                  <input
+                    id="student-class-input"
+                    type="text"
+                    placeholder="Contoh: X.1 / XI IPA 2"
+                    value={className}
+                    onChange={(e) => {
+                      setClassName(e.target.value);
+                      setError('');
+                    }}
+                    className="w-full bg-slate-50 border border-slate-300 hover:border-slate-400 focus:border-[#2C3E50] focus:ring-1 focus:ring-[#2C3E50] rounded-lg px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all uppercase font-medium"
+                    autoComplete="off"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Menu Selection Cards for Tes Minat vs Tes Bakat */}

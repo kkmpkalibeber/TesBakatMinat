@@ -221,15 +221,11 @@ export default function ResultScreen({
           </div>
 
           {/* Student details info table */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 p-4 rounded mb-6 text-xs font-mono">
-            <div className="space-y-1.5">
-              <div className="flex"><span className="w-32 text-slate-500 uppercase tracking-widest">Nama Peserta</span><span className="font-bold text-[#2C3E50] uppercase">: {student.name}</span></div>
-              <div className="flex"><span className="w-32 text-slate-500 uppercase tracking-widest">Kelas / Rombel</span><span className="font-bold text-[#2C3E50] uppercase">: {student.className}</span></div>
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex"><span className="w-32 text-slate-500 uppercase tracking-widest">Nama Sekolah</span><span className="font-bold text-slate-800 uppercase">: SMA Takhassus Al Qur'an</span></div>
-              <div className="flex"><span className="w-32 text-slate-500 uppercase tracking-widest">Tanggal Tes</span><span className="font-bold text-slate-800">: {new Date().toLocaleDateString('id-ID')}</span></div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 bg-slate-50 border border-slate-200 p-4 rounded mb-6 text-xs font-mono">
+            <div className="flex md:col-span-2"><span className="w-32 text-slate-500 uppercase tracking-widest shrink-0">Nama Peserta</span><span className="font-bold text-[#2C3E50] uppercase">: {student.name}</span></div>
+            <div className="flex"><span className="w-32 text-slate-500 uppercase tracking-widest shrink-0">Kelas / Rombel</span><span className="font-bold text-[#2C3E50] uppercase">: {student.className}</span></div>
+            <div className="flex"><span className="w-32 text-slate-500 uppercase tracking-widest shrink-0">Tanggal Tes</span><span className="font-bold text-slate-800">: {new Date().toLocaleDateString('id-ID')}</span></div>
+            <div className="flex md:col-span-2 border-t border-slate-200/60 pt-2"><span className="w-32 text-slate-500 uppercase tracking-widest shrink-0">Nama Sekolah</span><span className="font-bold text-slate-800 uppercase">: {student.schoolName}</span></div>
           </div>
 
           {/* Primary Recommendation Banner */}

@@ -524,15 +524,11 @@ Melukis di kanvas menggunakan paduan krayon visual kreatif	Sangat Sesuai	Sesuai	
                       <p className="text-[9px] text-slate-400 font-medium font-mono">Alamat: Jl. KH. Asy'ari No.1 Kalibeber, Kec. Mojotengah, Wonosobo, Jawa Tengah 56351</p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-200 p-4 rounded mb-6 text-xs font-mono">
-                      <div className="space-y-1.5">
-                        <div className="flex"><span className="w-28 text-slate-500">Nama Lengkap</span><span className="font-bold text-[#2C3E50] uppercase">: {selectedCompletion.name}</span></div>
-                        <div className="flex"><span className="w-28 text-slate-500">Kelas</span><span className="font-bold text-[#2C3E50] uppercase">: {selectedCompletion.className}</span></div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="flex"><span className="w-28 text-slate-500">Nama Sekolah</span><span className="font-bold text-slate-800 uppercase">: {selectedCompletion.schoolName}</span></div>
-                        <div className="flex"><span className="w-28 text-slate-500">Tanggal Uji</span><span className="font-bold text-slate-800">: {selectedCompletion.timestamp}</span></div>
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 bg-slate-50 border border-slate-200 p-4 rounded mb-6 text-xs font-mono">
+                      <div className="flex sm:col-span-2"><span className="w-28 text-slate-500 shrink-0">Nama Lengkap</span><span className="font-bold text-[#2C3E50] uppercase">: {selectedCompletion.name}</span></div>
+                      <div className="flex"><span className="w-28 text-slate-500 shrink-0">Kelas</span><span className="font-bold text-[#2C3E50] uppercase">: {selectedCompletion.className}</span></div>
+                      <div className="flex"><span className="w-28 text-slate-500 shrink-0">Tanggal Uji</span><span className="font-bold text-slate-800">: {selectedCompletion.timestamp}</span></div>
+                      <div className="flex sm:col-span-2 border-t border-slate-200/60 pt-2"><span className="w-28 text-slate-500 shrink-0">Nama Sekolah</span><span className="font-bold text-slate-800 uppercase">: {selectedCompletion.schoolName}</span></div>
                     </div>
 
                     {/* Dominant Banner */}
